@@ -1,0 +1,38 @@
+crds:
+  install: true
+
+namespace:
+  labels:
+    project-name: "controlplane"
+    stage: "prod"
+
+kyverno:
+  global:
+    imagePullSecrets:
+      - name: image-pull-secret
+  admissionController:
+    serviceMonitor:
+      enabled: false
+      additionalLabels:
+        monitoring.instance: "controlplane-prod"
+  backgroundController:
+    serviceMonitor:
+      enabled: false
+      additionalLabels:
+        monitoring.instance: "controlplane-prod"
+  cleanupController:
+    serviceMonitor:
+      enabled: false
+      additionalLabels:
+        monitoring.instance: "controlplane-prod"
+  reportsController:
+    serviceMonitor:
+      enabled: false
+      additionalLabels:
+        monitoring.instance: "controlplane-prod"
+  # FIX: https://github.com/kyverno/kyverno/issues/15116
+  kyverno-api:
+    labels:
+      app.kubernetes.io/managed-by: Helm
+    annotations:
+      meta.helm.sh/release-name: kyverno

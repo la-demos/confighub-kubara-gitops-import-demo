@@ -1,0 +1,49 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: kyverno-policy-reporter
+  namespace: argocd
+spec:
+  generators:
+    - clusters:
+        selector:
+          matchLabels:
+            kyverno-policy-reporter: enabled
+  syncPolicy:
+    preserveResourcesOnDeletion: false
+  template:
+    metadata:
+      annotations:
+        argocd.argoproj.io/manifest-generate-paths: .;..
+      name: '{{name}}-kyverno-policy-reporter'
+    spec:
+      destination:
+        name: '{{name}}'
+        namespace: kyverno-policy-reporter
+      project: default
+      sources:
+        - ref: valuesRepo
+          repoURL: https://github.com/la-demos/confighub-kubara-gitops-import-demo.git
+          targetRevision: main
+        - helm:
+            ignoreMissingValueFiles: true
+            releaseName: kyverno-policy-reporter
+            valueFiles:
+              - values.yaml
+              - $valuesRepo/customer-service-catalog/helm/{{name}}/kyverno-policy-reporter/values.yaml
+              - $valuesRepo/customer-service-catalog/helm/{{name}}/kyverno-policy-reporter/additional-values.yaml
+          path: managed-service-catalog/helm/kyverno-policy-reporter
+          repoURL: https://github.com/la-demos/confighub-kubara-gitops-import-demo.git
+          targetRevision: main
+      syncPolicy:
+        automated:
+          allowEmpty: true
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=false
+          - PruneLast=true
+          - FailOnSharedResource=true
+          - RespectIgnoreDifferences=true
+          - ApplyOutOfSyncOnly=true
+          - ServerSideApply=true

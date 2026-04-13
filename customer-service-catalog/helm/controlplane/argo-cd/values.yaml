@@ -1,0 +1,198 @@
+bootstrapValues:
+  dockerPullSecrets:
+    image-pull-secret:
+      name: image-pull-secret
+      matchNamespaceLabels:
+        project-name: "controlplane"
+        stage: "prod"
+      secretStoreRef:
+        kind: ClusterSecretStore
+        name: "controlplane-prod"
+      remoteRef:
+        remoteKey: controlplane-prod-image-pull-secret
+        remoteKeyProperty: pull-secret
+  projects:
+    controlplane-prod:
+      name: "controlplane-prod"
+      namespace: argocd
+      description: "controlplane-prod project"
+      sourceRepos:
+        - "registry.onstackit.cloud/stackit-edge-cloud-blueprint"
+      orphanedResources:
+        warn: false
+        ignore:
+          - kind: Secret
+            name: cert-manager-webhook-ca
+
+  applicationSets:
+    controlplane-prod:
+      projectName: "controlplane-prod"
+      managedServices:
+        repoURL: "https://github.com/la-demos/controlplane-workshop-prep.git"
+        path: "managed-service-catalog/helm"
+        targetRevision: "main"
+      customerServices:
+        repoURL: "https://github.com/la-demos/controlplane-workshop-prep.git"
+        path: "customer-service-catalog/helm"
+        targetRevision: "main"
+      apps:
+        argocd:
+          name: argocd
+          path: argo-cd
+        kyverno:
+          name: kyverno
+          path: kyverno
+        kyverno-policies:
+          name: kyverno-policies
+          path: kyverno-policies
+        external-secrets:
+          name: external-secrets
+          path: external-secrets
+        cert-manager:
+          name: cert-manager
+          path: cert-manager
+        metallb:
+          name: metallb
+          path: metallb
+        external-dns:
+          name: external-dns
+          path: external-dns
+        oauth2-proxy:
+          name: oauth2-proxy
+          path: oauth2-proxy
+        longhorn:
+          name: longhorn
+          path: longhorn
+        kube-prometheus-stack:
+          name: kube-prometheus-stack
+          path: kube-prometheus-stack
+        loki:
+          name: loki
+          path: loki
+        kyverno-policy-reporter:
+          name: kyverno-policy-reporter
+          path: kyverno-policy-reporter
+        homer-dashboard:
+          name: homer-dashboard
+          path: homer-dashboard
+        metrics-server:
+          name: metrics-server
+          path: metrics-server
+        controlplane:
+          name: controlplane
+          path: controlplane
+        traefik:
+          name: traefik
+          path: traefik
+        ollama:
+          name: ollama
+          path: ollama
+        gpu-operator:
+          name: gpu-operator
+          path: gpu-operator
+        kagent:
+          name: kagent
+          path: kagent
+
+
+namespace:
+  labels:
+    project-name: "controlplane"
+    stage: "prod"
+inClusterName: controlplane
+inClusterSecretLabels:
+##Controlplane labels
+  argocd: "enabled"
+  cert-manager: "enabled"
+  external-dns: "enabled"
+  external-secrets: "enabled"
+  kube-prometheus-stack: "deactivated"
+  traefik: "enabled"
+  kyverno: "deactivated"
+  kyverno-policies: "deactivated"
+  kyverno-policy-reporter: "deactivated"
+  loki: "deactivated"
+  homer-dashboard: "enabled"
+  oauth2-proxy: "enabled"
+  metrics-server: "deactivated"
+  metallb: "deactivated"
+  longhorn: "deactivated"
+  ollama: "deactivated"
+  gpu-operator: "deactivated"
+  kagent: "deactivated"
+
+
+externalSecrets:
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: controlplane-prod
+
+  secretStores:
+    controlplane-prod:
+      kind: ClusterSecretStore
+      name: controlplane-prod
+    bitwarden-com-demo:
+      kind: ClusterSecretStore
+      name: bitwarden-com-demo
+
+  secrets:
+    oauth2-credentials:
+      secretStoreRef: controlplane-prod
+      data:
+        - remoteKey: controlplane-prod-argocd-oauth2-client-id
+          secretKey: client-id
+        - remoteKey: controlplane-prod-argocd-oauth2-client-secret
+          secretKey: client-secret
+
+argo-cd:
+  server:
+    ingressGrpc:
+      enabled: false
+      path: "/argocd"
+      ingressClassName: traefik
+      tls: true
+      annotations:
+        cert-manager.io/cluster-issuer: letsencrypt-prod
+    ingress:
+      enabled: true
+      path: "/argocd"
+      ingressClassName: traefik
+      tls: true
+      annotations:
+        cert-manager.io/cluster-issuer: letsencrypt-prod
+        traefik.ingress.kubernetes.io/router.middlewares: oauth2-proxy-oauth-auth@kubernetescrd
+  configs:
+    cm:
+      url: https://controlplane-prod.stackit.run/argocd
+      dex.config: |
+        connectors:
+          - type: github
+            id: github
+            name: GitHub
+            config:
+              clientID: $oauth2-credentials:client-id
+              clientSecret: $oauth2-credentials:client-secret
+              orgs:
+                - name: la-demos
+    rbac:
+      policy.default: role:readonly
+      policy.csv: |
+        g, la-demos:g-gitops, role:admin
+    params:
+      server.rootpath: /argocd
+      server.basehref: /argocd
+      server.insecure: true
+  global:
+    domain: controlplane-prod.stackit.run
+    revisionHistoryLimit: 5
+    imagePullSecrets:
+      - name: image-pull-secret
+  controller:
+    metrics:
+      enabled: true
+      rules:
+        enabled: false
+      serviceMonitor:
+        enabled: false
+        additionalLabels:
+          monitoring.instance: "controlplane-prod"

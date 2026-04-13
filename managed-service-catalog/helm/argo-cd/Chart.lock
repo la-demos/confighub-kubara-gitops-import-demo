@@ -1,0 +1,9 @@
+dependencies:
+- name: template-library
+  repository: file://../template-library
+  version: 0.0.7
+- name: argo-cd
+  repository: https://argoproj.github.io/argo-helm
+  version: 9.4.1
+digest: sha256:5f9cd9ff8010bf21d4e96a7418fd5141f4b06db546e7b7e5eb82fa612c694d4b
+generated: "2026-03-15T12:18:02.625938+01:00"

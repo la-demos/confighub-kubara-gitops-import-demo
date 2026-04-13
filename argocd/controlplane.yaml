@@ -1,0 +1,16 @@
+apiVersion: v1
+data:
+  config: eyJ0bHNDbGllbnRDb25maWciOnsiaW5zZWN1cmUiOmZhbHNlfX0=
+  name: Y29udHJvbHBsYW5l
+  server: aHR0cHM6Ly9rdWJlcm5ldGVzLmRlZmF1bHQuc3Zj
+kind: Secret
+metadata:
+  annotations:
+    managed-by: argocd.argoproj.io
+  labels:
+    argocd.argoproj.io/secret-type: cluster
+    cert-manager: enabled
+    external-secrets: enabled
+  name: cluster-kubernetes.default.svc-controlplane
+  namespace: argocd
+type: Opaque

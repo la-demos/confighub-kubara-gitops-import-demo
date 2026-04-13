@@ -1,0 +1,49 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: kube-prometheus-stack
+  namespace: argocd
+spec:
+  generators:
+    - clusters:
+        selector:
+          matchLabels:
+            kube-prometheus-stack: enabled
+  syncPolicy:
+    preserveResourcesOnDeletion: false
+  template:
+    metadata:
+      annotations:
+        argocd.argoproj.io/manifest-generate-paths: .;..
+      name: '{{name}}-kube-prometheus-stack'
+    spec:
+      destination:
+        name: '{{name}}'
+        namespace: kube-prometheus-stack
+      project: default
+      sources:
+        - ref: valuesRepo
+          repoURL: https://github.com/la-demos/confighub-kubara-gitops-import-demo.git
+          targetRevision: main
+        - helm:
+            ignoreMissingValueFiles: true
+            releaseName: kube-prometheus-stack
+            valueFiles:
+              - values.yaml
+              - $valuesRepo/customer-service-catalog/helm/{{name}}/kube-prometheus-stack/values.yaml
+              - $valuesRepo/customer-service-catalog/helm/{{name}}/kube-prometheus-stack/additional-values.yaml
+          path: managed-service-catalog/helm/kube-prometheus-stack
+          repoURL: https://github.com/la-demos/confighub-kubara-gitops-import-demo.git
+          targetRevision: main
+      syncPolicy:
+        automated:
+          allowEmpty: true
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=false
+          - PruneLast=true
+          - FailOnSharedResource=true
+          - RespectIgnoreDifferences=true
+          - ApplyOutOfSyncOnly=true
+          - ServerSideApply=true

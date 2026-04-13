@@ -1,0 +1,49 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: traefik
+  namespace: argocd
+spec:
+  generators:
+    - clusters:
+        selector:
+          matchLabels:
+            traefik: enabled
+  syncPolicy:
+    preserveResourcesOnDeletion: false
+  template:
+    metadata:
+      annotations:
+        argocd.argoproj.io/manifest-generate-paths: .;..
+      name: '{{name}}-traefik'
+    spec:
+      destination:
+        name: '{{name}}'
+        namespace: traefik
+      project: default
+      sources:
+        - ref: valuesRepo
+          repoURL: https://github.com/la-demos/confighub-kubara-gitops-import-demo.git
+          targetRevision: main
+        - helm:
+            ignoreMissingValueFiles: true
+            releaseName: traefik
+            valueFiles:
+              - values.yaml
+              - $valuesRepo/customer-service-catalog/helm/{{name}}/traefik/values.yaml
+              - $valuesRepo/customer-service-catalog/helm/{{name}}/traefik/additional-values.yaml
+          path: managed-service-catalog/helm/traefik
+          repoURL: https://github.com/la-demos/confighub-kubara-gitops-import-demo.git
+          targetRevision: main
+      syncPolicy:
+        automated:
+          allowEmpty: true
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=false
+          - PruneLast=true
+          - FailOnSharedResource=true
+          - RespectIgnoreDifferences=true
+          - ApplyOutOfSyncOnly=true
+          - ServerSideApply=true

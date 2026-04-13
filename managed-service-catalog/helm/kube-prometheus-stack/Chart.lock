@@ -1,0 +1,12 @@
+dependencies:
+- name: template-library
+  repository: file://../template-library
+  version: 0.0.7
+- name: kube-prometheus-stack
+  repository: https://prometheus-community.github.io/helm-charts
+  version: 81.5.0
+- name: prometheus-blackbox-exporter
+  repository: https://prometheus-community.github.io/helm-charts
+  version: 11.8.0
+digest: sha256:1b5f01b3cfc9256bd928923aa2c2214fd4f21ab146bdf8f7b5acd9386dd1ae96
+generated: "2026-03-15T12:27:25.129663+01:00"

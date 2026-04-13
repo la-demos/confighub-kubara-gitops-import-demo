@@ -1,0 +1,49 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: oauth2-proxy
+  namespace: argocd
+spec:
+  generators:
+    - clusters:
+        selector:
+          matchLabels:
+            oauth2-proxy: enabled
+  syncPolicy:
+    preserveResourcesOnDeletion: false
+  template:
+    metadata:
+      annotations:
+        argocd.argoproj.io/manifest-generate-paths: .;..
+      name: '{{name}}-oauth2-proxy'
+    spec:
+      destination:
+        name: '{{name}}'
+        namespace: oauth2-proxy
+      project: default
+      sources:
+        - ref: valuesRepo
+          repoURL: https://github.com/la-demos/confighub-kubara-gitops-import-demo.git
+          targetRevision: main
+        - helm:
+            ignoreMissingValueFiles: true
+            releaseName: oauth2-proxy
+            valueFiles:
+              - values.yaml
+              - $valuesRepo/customer-service-catalog/helm/{{name}}/oauth2-proxy/values.yaml
+              - $valuesRepo/customer-service-catalog/helm/{{name}}/oauth2-proxy/additional-values.yaml
+          path: managed-service-catalog/helm/oauth2-proxy
+          repoURL: https://github.com/la-demos/confighub-kubara-gitops-import-demo.git
+          targetRevision: main
+      syncPolicy:
+        automated:
+          allowEmpty: true
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=false
+          - PruneLast=true
+          - FailOnSharedResource=true
+          - RespectIgnoreDifferences=true
+          - ApplyOutOfSyncOnly=true
+          - ServerSideApply=true

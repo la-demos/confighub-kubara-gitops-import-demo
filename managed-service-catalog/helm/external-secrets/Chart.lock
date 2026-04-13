@@ -1,0 +1,9 @@
+dependencies:
+- name: template-library
+  repository: file://../template-library
+  version: 0.0.7
+- name: external-secrets
+  repository: https://charts.external-secrets.io/
+  version: 2.0.0
+digest: sha256:68754ff504f783e82ae0c0a0b5ea10cedf140f04fec2a7a90a364e34f4ec6a06
+generated: "2026-03-15T12:18:26.459942+01:00"

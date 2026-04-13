@@ -1,0 +1,49 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: homer-dashboard
+  namespace: argocd
+spec:
+  generators:
+    - clusters:
+        selector:
+          matchLabels:
+            homer-dashboard: enabled
+  syncPolicy:
+    preserveResourcesOnDeletion: false
+  template:
+    metadata:
+      annotations:
+        argocd.argoproj.io/manifest-generate-paths: .;..
+      name: '{{name}}-homer-dashboard'
+    spec:
+      destination:
+        name: '{{name}}'
+        namespace: homer-dashboard
+      project: default
+      sources:
+        - ref: valuesRepo
+          repoURL: https://github.com/la-demos/confighub-kubara-gitops-import-demo.git
+          targetRevision: main
+        - helm:
+            ignoreMissingValueFiles: true
+            releaseName: homer-dashboard
+            valueFiles:
+              - values.yaml
+              - $valuesRepo/customer-service-catalog/helm/{{name}}/homer-dashboard/values.yaml
+              - $valuesRepo/customer-service-catalog/helm/{{name}}/homer-dashboard/additional-values.yaml
+          path: managed-service-catalog/helm/homer-dashboard
+          repoURL: https://github.com/la-demos/confighub-kubara-gitops-import-demo.git
+          targetRevision: main
+      syncPolicy:
+        automated:
+          allowEmpty: true
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=false
+          - PruneLast=true
+          - FailOnSharedResource=true
+          - RespectIgnoreDifferences=true
+          - ApplyOutOfSyncOnly=true
+          - ServerSideApply=true
